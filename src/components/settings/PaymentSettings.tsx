@@ -139,7 +139,7 @@ export function PaymentSettings() {
                     className="pr-8"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                    {config.depositType === "percentage" ? "%" : "$"}
+                    {config.depositType === "percentage" ? "%" : "£"}
                   </span>
                 </div>
               </div>
@@ -197,7 +197,7 @@ export function PaymentSettings() {
             {config.requireDeposit ? (
               <>
                 <p>1. <span className="font-medium text-foreground">Pending</span> → Customer books appointment</p>
-                <p>2. <span className="font-medium text-foreground">Confirmed</span> → Deposit paid ({config.depositType === "percentage" ? `${config.depositAmount}%` : `$${config.depositAmount}`})</p>
+                <p>2. <span className="font-medium text-foreground">Confirmed</span> → Deposit paid ({config.depositType === "percentage" ? `${config.depositAmount}%` : `£${config.depositAmount}`})</p>
                 <p>3. <span className="font-medium text-foreground">Completed</span> → Service delivered & full payment</p>
               </>
             ) : config.requireConfirmation ? (

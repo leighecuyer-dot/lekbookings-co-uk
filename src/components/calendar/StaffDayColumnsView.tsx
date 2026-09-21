@@ -37,6 +37,7 @@ interface StaffDayColumnsViewProps {
   onBookingClick: (booking: Booking) => void;
   onSlotClick: (time: string, staffId?: string) => void;
   onSlotRangeSelect?: (time: string, durationMinutes: number, staffId?: string) => void;
+  onBookingResize?: (bookingId: string, durationMinutes: number) => void;
   loading?: boolean;
   initialLoad?: boolean;
   fitToScreen?: boolean;
@@ -60,6 +61,7 @@ export function StaffDayColumnsView({
   onBookingClick,
   onSlotClick,
   onSlotRangeSelect,
+  onBookingResize,
   loading,
   initialLoad,
   fitToScreen,
@@ -78,6 +80,15 @@ export function StaffDayColumnsView({
     moved: boolean;
   } | null>(null);
   const gridRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [activeBookingId, setActiveBookingId] = useState<string | null>(null);
+  const [resize, setResize] = useState<{
+    id: string;
+    startY: number;
+    baseMinutes: number;
+    minutes: number;
+  } | null>(null);
+  const lastTapRef = useRef<{ id: string; t: number } | null>(null);
+  const tapTimerRef = useRef<number | null>(null);
 
   if (loading && initialLoad) {
     return (
@@ -196,6 +207,72 @@ export function StaffDayColumnsView({
     }
   };
 
+  const RESIZE_SNAP = 15; // minutes
+
+  const bookingMinutes = (b: Booking) =>
+    Math.max(
+      differenceInMinutes(parseISO(b.end_time), parseISO(b.start_time)),
+      RESIZE_SNAP
+    );
+
+  // Double tap / double click activates an appointment so it can be stretched
+  const handleCardClick = (booking: Booking) => {
+    if (resize) return;
+    if (activeBookingId === booking.id) {
+      setActiveBookingId(null);
+      return;
+    }
+    const now = Date.now();
+    if (
+      tapTimerRef.current &&
+      lastTapRef.current?.id === booking.id &&
+      now - lastTapRef.current.t < 400
+    ) {
+      window.clearTimeout(tapTimerRef.current);
+      tapTimerRef.current = null;
+      lastTapRef.current = null;
+      setActiveBookingId(booking.id);
+      return;
+    }
+    lastTapRef.current = { id: booking.id, t: now };
+    tapTimerRef.current = window.setTimeout(() => {
+      tapTimerRef.current = null;
+      onBookingClick(booking);
+    }, 300);
+  };
+
+  const handleResizeStart = (e: React.PointerEvent, booking: Booking) => {
+    if (activeBookingId !== booking.id) return;
+    e.stopPropagation();
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    const base = bookingMinutes(booking);
+    setResize({ id: booking.id, startY: e.clientY, baseMinutes: base, minutes: base });
+  };
+
+  const handleResizeMove = (e: React.PointerEvent) => {
+    if (!resize) return;
+    e.stopPropagation();
+    const deltaMinutes = ((e.clientY - resize.startY) / SLOT_HEIGHT) * SLOT_MINUTES;
+    const next = Math.max(
+      RESIZE_SNAP,
+      Math.round((resize.baseMinutes + deltaMinutes) / RESIZE_SNAP) * RESIZE_SNAP
+    );
+    if (next !== resize.minutes) setResize({ ...resize, minutes: next });
+  };
+
+  const handleResizeEnd = (e: React.PointerEvent, booking: Booking) => {
+    if (!resize || resize.id !== booking.id) return;
+    e.stopPropagation();
+    const current = resize;
+    setResize(null);
+    if (current.minutes !== current.baseMinutes) {
+      onBookingResize?.(booking.id, current.minutes);
+      setActiveBookingId(null);
+    }
+  };
+
+
   return (
     <div
       className={cn(
@@ -310,11 +387,16 @@ export function StaffDayColumnsView({
 
                 {/* Bookings */}
                 {sorted.map((booking) => {
+                  const isActive = activeBookingId === booking.id;
+                  const isResizing = resize?.id === booking.id;
                   const startMin = minutesFromDayStart(booking.start_time);
                   const endMin = minutesFromDayStart(booking.end_time);
+                  const shownMinutes = isResizing
+                    ? resize!.minutes
+                    : Math.max(endMin - startMin, 0);
                   const top = (startMin / SLOT_MINUTES) * SLOT_HEIGHT;
                   const height = Math.max(
-                    ((endMin - startMin) / SLOT_MINUTES) * SLOT_HEIGHT - 3,
+                    (shownMinutes / SLOT_MINUTES) * SLOT_HEIGHT - 3,
                     26
                   );
                   const lane = placement.get(booking.id)?.lane ?? 0;
@@ -327,16 +409,29 @@ export function StaffDayColumnsView({
                   return (
                     <div
                       key={booking.id}
-                      draggable
-                      onPointerDown={(e) => e.stopPropagation()}
+                      draggable={!isActive}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        if (isActive) handleResizeStart(e, booking);
+                      }}
+                      onPointerMove={isActive ? handleResizeMove : undefined}
+                      onPointerUp={isActive ? (e) => handleResizeEnd(e, booking) : undefined}
+                      onPointerCancel={isActive ? () => setResize(null) : undefined}
                       onDragStart={(e) => onDragStart?.(e, booking)}
                       onDragEnd={onDragEnd}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        setActiveBookingId(booking.id);
+                      }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onBookingClick(booking);
+                        handleCardClick(booking);
                       }}
                       className={cn(
-                        "absolute rounded-lg p-1.5 overflow-hidden cursor-grab active:cursor-grabbing transition-opacity",
+                        "absolute rounded-lg p-1.5 overflow-hidden transition-opacity",
+                        isActive
+                          ? "cursor-ns-resize ring-2 ring-primary z-10"
+                          : "cursor-grab active:cursor-grabbing",
                         isDragging && "opacity-50",
                         booking.status === "cancelled" && "opacity-60 line-through"
                       )}
@@ -348,17 +443,29 @@ export function StaffDayColumnsView({
                         backgroundColor: color.bg,
                         color: color.text,
                         borderLeft: service?.color ? `4px solid ${service.color}` : undefined,
+                        touchAction: isActive ? "none" : undefined,
                       }}
                     >
                       <p className="text-[10px] sm:text-xs font-semibold truncate">
                         {format(parseISO(booking.start_time), "HH:mm")}
+                        {isActive && ` · ${shownMinutes} min`}
                       </p>
                       <p className="text-[11px] sm:text-sm font-medium truncate">
                         {booking.customer_name}
                       </p>
                       <p className="text-[10px] truncate" style={{ opacity: 0.8 }}>
-                        {service?.name || "No service"}
+                        {isActive && !isResizing
+                          ? "Drag up or down to change length"
+                          : service?.name || "No service"}
                       </p>
+                      {isActive && (
+                        <div className="absolute bottom-0 left-0 right-0 h-3 flex items-center justify-center">
+                          <div
+                            className="h-1 w-8 rounded-full"
+                            style={{ backgroundColor: color.text, opacity: 0.7 }}
+                          />
+                        </div>
+                      )}
                     </div>
                   );
                 })}

@@ -23,7 +23,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Plus, Clock, User, ChevronLeft, ChevronRight, CalendarDays, Columns3, List, Maximize2, Minimize2, StretchHorizontal } from "lucide-react";
+import { Plus, Clock, User, ChevronLeft, ChevronRight, CalendarDays, Columns3, List, Maximize2, Minimize2, StretchHorizontal, ChevronDown } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format, startOfDay, endOfDay, addDays, startOfWeek, endOfWeek, isSameDay, parseISO } from "date-fns";
 import { BookingEditDialog } from "@/components/booking/BookingEditDialog";
 import { WeekView } from "@/components/calendar/WeekView";
@@ -115,6 +116,7 @@ export default function CalendarPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [staffFilter, setStaffFilter] = useState<string>("all");
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -301,6 +303,37 @@ export default function CalendarPage() {
       fetchData();
     }
   };
+
+  const handleBookingResize = async (bookingId: string, durationMinutes: number) => {
+    const booking = bookings.find((b) => b.id === bookingId);
+    if (!booking) return;
+
+    if (isResellerMode) {
+      toast.error("Appointment length can't be changed in this mode");
+      return;
+    }
+
+    const newEnd = new Date(new Date(booking.start_time).getTime() + durationMinutes * 60000);
+
+    // Optimistic update so the card stays where it was dragged
+    setBookings((prev) =>
+      prev.map((b) => (b.id === bookingId ? { ...b, end_time: newEnd.toISOString() } : b))
+    );
+
+    const { error } = await supabase
+      .from("bookings")
+      .update({ end_time: newEnd.toISOString() })
+      .eq("id", bookingId);
+
+    if (error) {
+      toast.error("Couldn't change the appointment length");
+      fetchData();
+      return;
+    }
+
+    toast.success(`Appointment set to ${durationMinutes} minutes`);
+  };
+
 
   const handleCustomerSelect = (customerId: string) => {
     if (customerId === "new") {
@@ -656,9 +689,47 @@ export default function CalendarPage() {
                       >
                         <ChevronLeft className="w-3 h-3 sm:w-4 sm:h-4" />
                       </Button>
-                      <h2 className="text-sm sm:text-xl font-display font-semibold">
-                        {format(selectedDate, "EEE, MMM d")}
-                      </h2>
+                      <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            className="flex items-center gap-1 text-sm sm:text-xl font-display font-semibold hover:opacity-80 transition-opacity"
+                          >
+                            {format(selectedDate, "EEE, MMM d")}
+                            <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4 opacity-60" />
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 z-[70]" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={selectedDate}
+                            defaultMonth={selectedDate}
+                            onSelect={(date) => {
+                              if (date) {
+                                setSelectedDate(date);
+                                setDatePickerOpen(false);
+                              }
+                            }}
+                            className="rounded-md"
+                          />
+                          <div className="flex flex-wrap gap-1.5 p-3 pt-0">
+                            {[1, 2, 4, 6, 8, 12].map((weeks) => (
+                              <Button
+                                key={weeks}
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs"
+                                onClick={() => {
+                                  setSelectedDate(addDays(new Date(), weeks * 7));
+                                  setDatePickerOpen(false);
+                                }}
+                              >
+                                +{weeks}w
+                              </Button>
+                            ))}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
                       <Button
                         variant="outline"
                         size="icon"
@@ -770,6 +841,7 @@ export default function CalendarPage() {
                           onDragOver={handleDragOver}
                           onDrop={handleDrop}
                           draggingBookingId={draggingBookingId}
+                          onBookingResize={handleBookingResize}
                         />
                       ) : (
                         <DayTimelineView
