@@ -304,6 +304,37 @@ export default function CalendarPage() {
     }
   };
 
+  const handleBookingResize = async (bookingId: string, durationMinutes: number) => {
+    const booking = bookings.find((b) => b.id === bookingId);
+    if (!booking) return;
+
+    if (isResellerMode) {
+      toast.error("Appointment length can't be changed in this mode");
+      return;
+    }
+
+    const newEnd = new Date(new Date(booking.start_time).getTime() + durationMinutes * 60000);
+
+    // Optimistic update so the card stays where it was dragged
+    setBookings((prev) =>
+      prev.map((b) => (b.id === bookingId ? { ...b, end_time: newEnd.toISOString() } : b))
+    );
+
+    const { error } = await supabase
+      .from("bookings")
+      .update({ end_time: newEnd.toISOString() })
+      .eq("id", bookingId);
+
+    if (error) {
+      toast.error("Couldn't change the appointment length");
+      fetchData();
+      return;
+    }
+
+    toast.success(`Appointment set to ${durationMinutes} minutes`);
+  };
+
+
   const handleCustomerSelect = (customerId: string) => {
     if (customerId === "new") {
       setNewBooking({
