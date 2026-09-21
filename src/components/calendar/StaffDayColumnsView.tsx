@@ -80,6 +80,15 @@ export function StaffDayColumnsView({
     moved: boolean;
   } | null>(null);
   const gridRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [activeBookingId, setActiveBookingId] = useState<string | null>(null);
+  const [resize, setResize] = useState<{
+    id: string;
+    startY: number;
+    baseMinutes: number;
+    minutes: number;
+  } | null>(null);
+  const lastTapRef = useRef<{ id: string; t: number } | null>(null);
+  const tapTimerRef = useRef<number | null>(null);
 
   if (loading && initialLoad) {
     return (
