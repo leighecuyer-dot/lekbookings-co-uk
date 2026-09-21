@@ -207,6 +207,72 @@ export function StaffDayColumnsView({
     }
   };
 
+  const RESIZE_SNAP = 15; // minutes
+
+  const bookingMinutes = (b: Booking) =>
+    Math.max(
+      differenceInMinutes(parseISO(b.end_time), parseISO(b.start_time)),
+      RESIZE_SNAP
+    );
+
+  // Double tap / double click activates an appointment so it can be stretched
+  const handleCardClick = (booking: Booking) => {
+    if (resize) return;
+    if (activeBookingId === booking.id) {
+      setActiveBookingId(null);
+      return;
+    }
+    const now = Date.now();
+    if (
+      tapTimerRef.current &&
+      lastTapRef.current?.id === booking.id &&
+      now - lastTapRef.current.t < 400
+    ) {
+      window.clearTimeout(tapTimerRef.current);
+      tapTimerRef.current = null;
+      lastTapRef.current = null;
+      setActiveBookingId(booking.id);
+      return;
+    }
+    lastTapRef.current = { id: booking.id, t: now };
+    tapTimerRef.current = window.setTimeout(() => {
+      tapTimerRef.current = null;
+      onBookingClick(booking);
+    }, 300);
+  };
+
+  const handleResizeStart = (e: React.PointerEvent, booking: Booking) => {
+    if (activeBookingId !== booking.id) return;
+    e.stopPropagation();
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    const base = bookingMinutes(booking);
+    setResize({ id: booking.id, startY: e.clientY, baseMinutes: base, minutes: base });
+  };
+
+  const handleResizeMove = (e: React.PointerEvent) => {
+    if (!resize) return;
+    e.stopPropagation();
+    const deltaMinutes = ((e.clientY - resize.startY) / SLOT_HEIGHT) * SLOT_MINUTES;
+    const next = Math.max(
+      RESIZE_SNAP,
+      Math.round((resize.baseMinutes + deltaMinutes) / RESIZE_SNAP) * RESIZE_SNAP
+    );
+    if (next !== resize.minutes) setResize({ ...resize, minutes: next });
+  };
+
+  const handleResizeEnd = (e: React.PointerEvent, booking: Booking) => {
+    if (!resize || resize.id !== booking.id) return;
+    e.stopPropagation();
+    const current = resize;
+    setResize(null);
+    if (current.minutes !== current.baseMinutes) {
+      onBookingResize?.(booking.id, current.minutes);
+      setActiveBookingId(null);
+    }
+  };
+
+
   return (
     <div
       className={cn(
