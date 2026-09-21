@@ -657,9 +657,47 @@ export default function CalendarPage() {
                       >
                         <ChevronLeft className="w-3 h-3 sm:w-4 sm:h-4" />
                       </Button>
-                      <h2 className="text-sm sm:text-xl font-display font-semibold">
-                        {format(selectedDate, "EEE, MMM d")}
-                      </h2>
+                      <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            className="flex items-center gap-1 text-sm sm:text-xl font-display font-semibold hover:opacity-80 transition-opacity"
+                          >
+                            {format(selectedDate, "EEE, MMM d")}
+                            <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4 opacity-60" />
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 z-[70]" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={selectedDate}
+                            defaultMonth={selectedDate}
+                            onSelect={(date) => {
+                              if (date) {
+                                setSelectedDate(date);
+                                setDatePickerOpen(false);
+                              }
+                            }}
+                            className="rounded-md"
+                          />
+                          <div className="flex flex-wrap gap-1.5 p-3 pt-0">
+                            {[1, 2, 4, 6, 8, 12].map((weeks) => (
+                              <Button
+                                key={weeks}
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs"
+                                onClick={() => {
+                                  setSelectedDate(addDays(new Date(), weeks * 7));
+                                  setDatePickerOpen(false);
+                                }}
+                              >
+                                +{weeks}w
+                              </Button>
+                            ))}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
                       <Button
                         variant="outline"
                         size="icon"
