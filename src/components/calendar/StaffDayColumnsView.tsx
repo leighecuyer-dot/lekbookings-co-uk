@@ -387,11 +387,16 @@ export function StaffDayColumnsView({
 
                 {/* Bookings */}
                 {sorted.map((booking) => {
+                  const isActive = activeBookingId === booking.id;
+                  const isResizing = resize?.id === booking.id;
                   const startMin = minutesFromDayStart(booking.start_time);
                   const endMin = minutesFromDayStart(booking.end_time);
+                  const shownMinutes = isResizing
+                    ? resize!.minutes
+                    : Math.max(endMin - startMin, 0);
                   const top = (startMin / SLOT_MINUTES) * SLOT_HEIGHT;
                   const height = Math.max(
-                    ((endMin - startMin) / SLOT_MINUTES) * SLOT_HEIGHT - 3,
+                    (shownMinutes / SLOT_MINUTES) * SLOT_HEIGHT - 3,
                     26
                   );
                   const lane = placement.get(booking.id)?.lane ?? 0;
@@ -404,16 +409,29 @@ export function StaffDayColumnsView({
                   return (
                     <div
                       key={booking.id}
-                      draggable
-                      onPointerDown={(e) => e.stopPropagation()}
+                      draggable={!isActive}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        if (isActive) handleResizeStart(e, booking);
+                      }}
+                      onPointerMove={isActive ? handleResizeMove : undefined}
+                      onPointerUp={isActive ? (e) => handleResizeEnd(e, booking) : undefined}
+                      onPointerCancel={isActive ? () => setResize(null) : undefined}
                       onDragStart={(e) => onDragStart?.(e, booking)}
                       onDragEnd={onDragEnd}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        setActiveBookingId(booking.id);
+                      }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onBookingClick(booking);
+                        handleCardClick(booking);
                       }}
                       className={cn(
-                        "absolute rounded-lg p-1.5 overflow-hidden cursor-grab active:cursor-grabbing transition-opacity",
+                        "absolute rounded-lg p-1.5 overflow-hidden transition-opacity",
+                        isActive
+                          ? "cursor-ns-resize ring-2 ring-primary z-10"
+                          : "cursor-grab active:cursor-grabbing",
                         isDragging && "opacity-50",
                         booking.status === "cancelled" && "opacity-60 line-through"
                       )}
@@ -425,17 +443,29 @@ export function StaffDayColumnsView({
                         backgroundColor: color.bg,
                         color: color.text,
                         borderLeft: service?.color ? `4px solid ${service.color}` : undefined,
+                        touchAction: isActive ? "none" : undefined,
                       }}
                     >
                       <p className="text-[10px] sm:text-xs font-semibold truncate">
                         {format(parseISO(booking.start_time), "HH:mm")}
+                        {isActive && ` · ${shownMinutes} min`}
                       </p>
                       <p className="text-[11px] sm:text-sm font-medium truncate">
                         {booking.customer_name}
                       </p>
                       <p className="text-[10px] truncate" style={{ opacity: 0.8 }}>
-                        {service?.name || "No service"}
+                        {isActive && !isResizing
+                          ? "Drag up or down to change length"
+                          : service?.name || "No service"}
                       </p>
+                      {isActive && (
+                        <div className="absolute bottom-0 left-0 right-0 h-3 flex items-center justify-center">
+                          <div
+                            className="h-1 w-8 rounded-full"
+                            style={{ backgroundColor: color.text, opacity: 0.7 }}
+                          />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
