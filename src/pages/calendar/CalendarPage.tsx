@@ -841,6 +841,7 @@ export default function CalendarPage() {
                           onDragOver={handleDragOver}
                           onDrop={handleDrop}
                           draggingBookingId={draggingBookingId}
+                          onBookingResize={handleBookingResize}
                         />
                       ) : (
                         <DayTimelineView
