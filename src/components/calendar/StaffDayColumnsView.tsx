@@ -37,6 +37,7 @@ interface StaffDayColumnsViewProps {
   onBookingClick: (booking: Booking) => void;
   onSlotClick: (time: string, staffId?: string) => void;
   onSlotRangeSelect?: (time: string, durationMinutes: number, staffId?: string) => void;
+  onBookingResize?: (bookingId: string, durationMinutes: number) => void;
   loading?: boolean;
   initialLoad?: boolean;
   fitToScreen?: boolean;
@@ -60,6 +61,7 @@ export function StaffDayColumnsView({
   onBookingClick,
   onSlotClick,
   onSlotRangeSelect,
+  onBookingResize,
   loading,
   initialLoad,
   fitToScreen,
