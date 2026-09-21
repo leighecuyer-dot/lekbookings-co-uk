@@ -303,7 +303,7 @@ export function BookingEditDialog({
       return;
     }
 
-    toast.success(`Booking completed! $${revenueAmount.toFixed(2)} added to revenue`);
+    toast.success(`Booking completed! £${revenueAmount.toFixed(2)} added to revenue`);
     onOpenChange(false);
     onUpdate();
   };
@@ -375,24 +375,24 @@ export function BookingEditDialog({
                 <div className="text-sm text-muted-foreground space-y-1">
                   <div className="flex justify-between">
                     <span>Total:</span>
-                    <span className="font-medium text-foreground">${totalPrice.toFixed(2)}</span>
+                    <span className="font-medium text-foreground">£{totalPrice.toFixed(2)}</span>
                   </div>
                   {depositAmount > 0 && (
                     <div className="flex justify-between">
                       <span>Deposit required:</span>
-                      <span>${depositAmount.toFixed(2)}</span>
+                      <span>£{depositAmount.toFixed(2)}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
                     <span>Amount paid:</span>
                     <span className={amountPaid > 0 ? "text-primary font-medium" : ""}>
-                      ${amountPaid.toFixed(2)}
+                      £{amountPaid.toFixed(2)}
                     </span>
                   </div>
                   {totalPrice > amountPaid && (
                     <div className="flex justify-between font-medium">
                       <span>Remaining:</span>
-                      <span className="text-foreground">${(totalPrice - amountPaid).toFixed(2)}</span>
+                      <span className="text-foreground">£{(totalPrice - amountPaid).toFixed(2)}</span>
                     </div>
                   )}
                 </div>
@@ -439,7 +439,7 @@ export function BookingEditDialog({
                     <div className="space-y-2">
                       <Label className="text-xs">Amount Received</Label>
                       <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">£</span>
                         <Input
                           type="number"
                           min="0"
