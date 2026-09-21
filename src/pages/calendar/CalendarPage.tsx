@@ -116,6 +116,7 @@ export default function CalendarPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [staffFilter, setStaffFilter] = useState<string>("all");
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   useEffect(() => {
     if (!isFullscreen) return;
