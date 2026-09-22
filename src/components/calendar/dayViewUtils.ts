@@ -40,8 +40,8 @@ export function getStaffColor(
   return STAFF_COLORS[index % STAFF_COLORS.length];
 }
 
-// Generate time slots from 8:00 to 18:00 (30-min intervals)
-export const TIME_SLOTS = Array.from({ length: 21 }, (_, i) => {
+// Generate time slots from 8:00 to 21:00 (30-min intervals)
+export const TIME_SLOTS = Array.from({ length: 27 }, (_, i) => {
   const hour = Math.floor(i / 2) + 8;
   const minute = i % 2 === 0 ? "00" : "30";
   return `${hour.toString().padStart(2, "0")}:${minute}`;
