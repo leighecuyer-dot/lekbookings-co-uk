@@ -2211,6 +2211,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      review_booking_clashes: {
+        Args: {
+          p_business_id: string
+          p_end_time: string
+          p_exclude_booking_id?: string
+          p_staff_id: string
+          p_start_time: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "owner" | "admin" | "staff" | "readonly" | "reseller"
