@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
@@ -146,7 +147,10 @@ export default function CalendarPage() {
     time: "09:00",
     notes: "",
     durationOverride: null as number | null,
+    reminderConsent: false,
   });
+  // Customer IDs that already opted in to email reminders (staff/public booking consent)
+  const [reminderOptedInIds, setReminderOptedInIds] = useState<Set<string>>(new Set());
 
   // Track if we need to refetch after drag-drop
   const [refetchTrigger, setRefetchTrigger] = useState(0);
@@ -248,6 +252,10 @@ export default function CalendarPage() {
     endTime.setMinutes(endTime.getMinutes() + durationMinutes);
 
     let success = false;
+    const alreadyOptedIn = !!newBooking.customerId && reminderOptedInIds.has(newBooking.customerId);
+    const reminderConsentGiven =
+      !!newBooking.customerEmail && isValidEmail(newBooking.customerEmail) &&
+      (alreadyOptedIn || newBooking.reminderConsent);
 
     if (isResellerMode) {
       // Use SECURITY DEFINER RPC for reseller mode (with audit logging)
@@ -278,12 +286,30 @@ export default function CalendarPage() {
         end_time: endTime.toISOString(),
         notes: newBooking.notes || null,
         status: "confirmed",
+        reminder_email_consent: reminderConsentGiven,
+        reminder_consent_at: reminderConsentGiven ? new Date().toISOString() : null,
       });
       success = !error;
       if (error) {
         toast.error("Failed to create booking");
         return;
       }
+    }
+
+    if (success && !isResellerMode && newBooking.customerId && newBooking.reminderConsent && !alreadyOptedIn && reminderConsentGiven) {
+      const { error: prefErr } = await supabase.from("customer_contact_preferences").upsert(
+        {
+          customer_id: newBooking.customerId,
+          business_id: currentBusiness.id,
+          email: newBooking.customerEmail,
+          transactional_email_enabled: true,
+          consent_source: "staff_booking",
+          consent_timestamp: new Date().toISOString(),
+        },
+        { onConflict: "customer_id,business_id" },
+      );
+      if (prefErr) console.warn("Could not save reminder preference", prefErr.message);
+      else setReminderOptedInIds((prev) => new Set(prev).add(newBooking.customerId));
     }
 
     if (success) {
@@ -299,6 +325,7 @@ export default function CalendarPage() {
         time: "09:00",
         notes: "",
         durationOverride: null,
+        reminderConsent: false,
       });
       fetchData();
     }
@@ -343,6 +370,7 @@ export default function CalendarPage() {
         customerName: "",
         customerEmail: "",
         customerPhone: "",
+        reminderConsent: false,
       });
     } else {
       const customer = customers.find((c) => c.id === customerId);
@@ -353,6 +381,7 @@ export default function CalendarPage() {
           customerName: customer.name,
           customerEmail: customer.email || "",
           customerPhone: customer.phone || "",
+          reminderConsent: false,
         });
       }
     }
@@ -520,6 +549,22 @@ export default function CalendarPage() {
                   />
                 </div>
               </div>
+              {newBooking.customerEmail.trim() && (
+                newBooking.customerId && reminderOptedInIds.has(newBooking.customerId) ? (
+                  <p className="text-sm text-muted-foreground">Already opted in to email reminders</p>
+                ) : (
+                  <div className="flex items-start gap-2">
+                    <Checkbox
+                      id="staff-reminder-consent"
+                      checked={newBooking.reminderConsent}
+                      onCheckedChange={(v) => setNewBooking({ ...newBooking, reminderConsent: v === true })}
+                    />
+                    <Label htmlFor="staff-reminder-consent" className="text-sm font-normal leading-snug">
+                      Client agrees to appointment reminders by email
+                    </Label>
+                  </div>
+                )
+              )}
               <div className="space-y-2">
                 <Label>Service</Label>
                 <Select
