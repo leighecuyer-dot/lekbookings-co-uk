@@ -8,6 +8,13 @@
       "when": 1794763801596,
       "tag": "0000_client_email_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794782267132,
+      "tag": "0001_booking_client_sync_and_clash_review",
+      "breakpoints": true
     }
   ]
 }

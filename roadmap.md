@@ -1,0 +1,4 @@
+- [x] Add client auto-sync trigger without backfilling existing records.
+- [x] Add mobile reschedule and repeat panels with clash review and optional confirmation.
+- [x] Verify rules and signed-in appointment flow; list changed files.
+- [x] Assess optional reseller consent extension: skipped because extending the signature requires replacing the existing function or retaining a duplicate overload.

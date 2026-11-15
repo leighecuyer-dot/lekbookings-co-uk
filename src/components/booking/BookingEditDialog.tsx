@@ -23,6 +23,7 @@ import { Trash2, Clock, User, Calendar, CreditCard, CheckCircle, CircleDollarSig
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { BookingImageUpload } from "./BookingImageUpload";
 import { BookingCompleteDialog } from "./BookingCompleteDialog";
+import { BookingScheduleActions } from "./BookingScheduleActions";
 import { getWorkflowConfig } from "@/components/settings/WorkflowAutomationSettings";
 
 interface Booking {
@@ -340,6 +341,14 @@ export function BookingEditDialog({
         </DialogHeader>
 
         <div className="space-y-4 mt-2 max-h-[60vh] overflow-y-auto pr-1">
+          {currentBusiness && <BookingScheduleActions
+            key={booking.id}
+            bookingId={booking.id}
+            businessId={currentBusiness.id}
+            timezone={currentBusiness.timezone || "Europe/London"}
+            staffList={staffList}
+            onSaved={() => { onOpenChange(false); onUpdate(); }}
+          />}
           {/* Status */}
           <div className="space-y-2">
             <Label>Status</Label>
