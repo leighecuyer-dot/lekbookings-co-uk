@@ -61,6 +61,50 @@ export type Database = {
           },
         ]
       }
+      booking_reminders_sent: {
+        Row: {
+          booking_id: string
+          business_id: string
+          channel: string
+          error: string | null
+          id: string
+          offset_minutes: number
+          sent_at: string | null
+          start_time_at_send: string
+          status: string
+        }
+        Insert: {
+          booking_id: string
+          business_id: string
+          channel?: string
+          error?: string | null
+          id?: string
+          offset_minutes: number
+          sent_at?: string | null
+          start_time_at_send: string
+          status?: string
+        }
+        Update: {
+          booking_id?: string
+          business_id?: string
+          channel?: string
+          error?: string | null
+          id?: string
+          offset_minutes?: number
+          sent_at?: string | null
+          start_time_at_send?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_reminders_sent_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           amount_paid: number | null
@@ -76,6 +120,8 @@ export type Database = {
           image_urls: string[] | null
           notes: string | null
           payment_status: string | null
+          reminder_consent_at: string | null
+          reminder_email_consent: boolean
           service_id: string | null
           staff_id: string | null
           start_time: string
@@ -97,6 +143,8 @@ export type Database = {
           image_urls?: string[] | null
           notes?: string | null
           payment_status?: string | null
+          reminder_consent_at?: string | null
+          reminder_email_consent?: boolean
           service_id?: string | null
           staff_id?: string | null
           start_time: string
@@ -118,6 +166,8 @@ export type Database = {
           image_urls?: string[] | null
           notes?: string | null
           payment_status?: string | null
+          reminder_consent_at?: string | null
+          reminder_email_consent?: boolean
           service_id?: string | null
           staff_id?: string | null
           start_time?: string
@@ -255,6 +305,38 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "business_notification_settings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_reminder_settings: {
+        Row: {
+          business_id: string
+          client_reminders_enabled: boolean
+          created_at: string
+          reminder_offsets_minutes: number[]
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          client_reminders_enabled?: boolean
+          created_at?: string
+          reminder_offsets_minutes?: number[]
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          client_reminders_enabled?: boolean
+          created_at?: string
+          reminder_offsets_minutes?: number[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_reminder_settings_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: true
             referencedRelation: "businesses"
