@@ -107,6 +107,7 @@ export function BookingFormModal({
   const [existingBookings, setExistingBookings] = useState<Booking[]>([]);
   const [waitlistDialogOpen, setWaitlistDialogOpen] = useState(false);
   const [waitlistSlot, setWaitlistSlot] = useState<string | null>(null);
+  const [reminderConsent, setReminderConsent] = useState(false);
   const [confirmation, setConfirmation] = useState<{ reference: string; emailSent: boolean; smsSent: boolean } | null>(null);
   const [confirmationLoading, setConfirmationLoading] = useState(false);
   
@@ -318,6 +319,7 @@ export function BookingFormModal({
     // bookings prevents `.select().single()` from returning the inserted row
     // (which would otherwise cause a false "Failed to create booking" error).
     const bookingId = crypto.randomUUID();
+    const reminderConsentGiven = !!formData.email && isValidEmail(formData.email) && reminderConsent;
     const reference = bookingId.slice(0, 8).toUpperCase();
 
     const { error } = await supabase.from("bookings").insert({
@@ -328,6 +330,8 @@ export function BookingFormModal({
       customer_name: formData.name,
       customer_email: formData.email || null,
       customer_phone: formData.phone || null,
+      reminder_email_consent: reminderConsentGiven,
+      reminder_consent_at: reminderConsentGiven ? new Date().toISOString() : null,
       notes: formData.notes || null,
       start_time: startTime.toISOString(),
       end_time: endTime.toISOString(),
@@ -561,6 +565,18 @@ export function BookingFormModal({
               />
               {formData.email && !isValidEmail(formData.email) && (
                 <p className="text-xs text-destructive">Please enter a valid email address</p>
+              )}
+              {formData.email.trim() && (
+                <div className="flex items-start gap-2 pt-1">
+                  <Checkbox
+                    id="public-reminder-consent"
+                    checked={reminderConsent}
+                    onCheckedChange={(v) => setReminderConsent(v === true)}
+                  />
+                  <Label htmlFor="public-reminder-consent" className="text-sm font-normal leading-snug">
+                    Send me appointment reminders by email
+                  </Label>
+                </div>
               )}
             </div>
 

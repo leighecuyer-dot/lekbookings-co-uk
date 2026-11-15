@@ -109,6 +109,7 @@ export function NotificationSettingsSection() {
   );
 
   return (
+    <>
     <Card className="border-0 shadow-soft">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
@@ -165,6 +166,126 @@ export function NotificationSettingsSection() {
         <Button onClick={save} disabled={saving} className="w-full">
           {saving ? "Saving…" : "Save alert settings"}
         </Button>
+      </CardContent>
+    </Card>
+    <ClientRemindersCard />
+    </>
+  );
+}
+
+const DEFAULT_REMINDER_HOURS = [48, 24, 2];
+
+function ClientRemindersCard() {
+  const { currentBusiness, currentRole } = useBusiness();
+  const canEdit = currentRole?.role === "owner" || currentRole?.role === "admin";
+  const [enabled, setEnabled] = useState(false);
+  const [hours, setHours] = useState<string[]>(DEFAULT_REMINDER_HOURS.map(String));
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!currentBusiness) return;
+    (async () => {
+      setLoading(true);
+      const { data } = await supabase
+        .from("business_reminder_settings")
+        .select("client_reminders_enabled, reminder_offsets_minutes")
+        .eq("business_id", currentBusiness.id)
+        .maybeSingle();
+      if (data) {
+        setEnabled(data.client_reminders_enabled);
+        setHours((data.reminder_offsets_minutes ?? []).map((m: number) => String(Math.round(m / 60))));
+      } else {
+        setEnabled(false);
+        setHours(DEFAULT_REMINDER_HOURS.map(String));
+      }
+      setLoading(false);
+    })();
+  }, [currentBusiness]);
+
+  const save = async () => {
+    if (!currentBusiness || !canEdit) return;
+    const parsed = hours.map((h) => Number(h));
+    if (parsed.some((h) => !Number.isInteger(h) || h < 1 || h > 168)) {
+      toast.error("Each reminder must be between 1 and 168 hours");
+      return;
+    }
+    const offsets = [...new Set(parsed)].sort((a, b) => b - a).map((h) => h * 60);
+    setSaving(true);
+    const { error } = await supabase.from("business_reminder_settings").upsert(
+      {
+        business_id: currentBusiness.id,
+        client_reminders_enabled: enabled,
+        reminder_offsets_minutes: offsets,
+      },
+      { onConflict: "business_id" },
+    );
+    setSaving(false);
+    if (error) toast.error("Could not save client reminders");
+    else toast.success("Client reminders saved");
+  };
+
+  if (loading) return null;
+
+  return (
+    <Card className="border-0 shadow-soft">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Bell className="w-5 h-5" />
+          Client reminders
+        </CardTitle>
+        <CardDescription>
+          Only clients with an email who ticked the reminders box receive these.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center justify-between rounded-md border p-3">
+          <div className="pr-3">
+            <Label className="text-sm">Email reminders to clients</Label>
+            <p className="text-xs text-muted-foreground">Send reminders before each appointment</p>
+          </div>
+          <Switch checked={enabled} onCheckedChange={setEnabled} disabled={!canEdit} />
+        </div>
+
+        <div className="space-y-2">
+          {hours.map((h, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Input
+                type="number"
+                min={1}
+                max={168}
+                step={1}
+                value={h}
+                disabled={!canEdit}
+                onChange={(e) => setHours((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))}
+                className="w-24"
+              />
+              <span className="text-sm text-muted-foreground">hours before</span>
+              {canEdit && hours.length > 1 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setHours((prev) => prev.filter((_, j) => j !== i))}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+          ))}
+          {canEdit && hours.length < 3 && (
+            <Button variant="outline" size="sm" onClick={() => setHours((prev) => [...prev, "24"])}>
+              Add reminder
+            </Button>
+          )}
+        </div>
+
+        {canEdit ? (
+          <Button onClick={save} disabled={saving} className="w-full">
+            {saving ? "Saving…" : "Save client reminders"}
+          </Button>
+        ) : (
+          <p className="text-xs text-muted-foreground">Only owners and admins can change these.</p>
+        )}
       </CardContent>
     </Card>
   );
