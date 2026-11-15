@@ -65,7 +65,8 @@ export function BookingScheduleActions({ bookingId, businessId, timezone, staffL
       const range = ranges[index];
       if (!row.selected || !range) return [];
       const { data, error } = await supabase.rpc("review_booking_clashes", {
-        p_business_id: businessId, p_staff_id: staffId ?? undefined,
+        // Generated RPC types omit SQL argument nullability; SQL accepts NULL for unassigned bookings.
+        p_business_id: businessId, p_staff_id: staffId as string,
         p_start_time: range.start_time, p_end_time: range.end_time,
         p_exclude_booking_id: mode === "reschedule" ? bookingId : undefined,
       });
