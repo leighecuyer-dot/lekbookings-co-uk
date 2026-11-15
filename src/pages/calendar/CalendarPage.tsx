@@ -220,6 +220,15 @@ export default function CalendarPage() {
     if (servicesRes.data) setServices(servicesRes.data);
     if (staffRes.data) setStaffList(staffRes.data as unknown as Staff[]);
     if (customersRes.data) setCustomers(customersRes.data);
+    if (currentBusiness && !isResellerMode) {
+      const { data: prefs } = await supabase
+        .from("customer_contact_preferences")
+        .select("customer_id")
+        .eq("business_id", currentBusiness.id)
+        .eq("transactional_email_enabled", true)
+        .in("consent_source", ["staff_booking", "public_booking"]);
+      setReminderOptedInIds(new Set((prefs ?? []).map((p) => p.customer_id)));
+    }
     setLoading(false);
     setInitialLoad(false);
   };
