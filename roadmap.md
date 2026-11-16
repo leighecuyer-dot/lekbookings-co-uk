@@ -2,3 +2,4 @@
 - [x] Add mobile reschedule and repeat panels with clash review and optional confirmation.
 - [x] Verify rules and signed-in appointment flow; list changed files.
 - [x] Assess optional reseller consent extension: skipped because extending the signature requires replacing the existing function or retaining a duplicate overload.
+- [x] Make reschedule client notifications sendable: pass reason 'reschedule' so the client email gets a per-start_time idempotency key and internal new-booking alerts are skipped.
