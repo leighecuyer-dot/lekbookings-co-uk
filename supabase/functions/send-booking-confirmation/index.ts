@@ -12,6 +12,8 @@ const corsHeaders = {
 
 interface BookingConfirmationRequest {
   bookingId: string;
+  /** Optional. "reschedule" = client-only notification of a new appointment time. */
+  reason?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -22,7 +24,7 @@ const handler = async (req: Request): Promise<Response> => {
   try {
 
 
-    const { bookingId }: BookingConfirmationRequest = await req.json();
+    const { bookingId, reason }: BookingConfirmationRequest = await req.json();
     if (!bookingId || typeof bookingId !== "string") {
       return new Response(
         JSON.stringify({ error: "bookingId is required" }),
@@ -103,7 +105,11 @@ const handler = async (req: Request): Promise<Response> => {
           booking.customer_email,
           () =>
             sendTemplateEmail("booking-confirmation", booking.customer_email!, {
-              idempotencyKey: `booking-confirmation-${booking.id}`,
+              // A reschedule changes the appointment time, so the new time must be
+              // allowed to send once. Every other call keeps the original key.
+              idempotencyKey: reason === "reschedule"
+                ? `booking-confirmation-${booking.id}-${booking.start_time}`
+                : `booking-confirmation-${booking.id}`,
               templateData: {
                 customerName: booking.customer_name,
                 businessName,
@@ -164,6 +170,14 @@ const handler = async (req: Request): Promise<Response> => {
       } catch (e) {
         console.log("SMS confirmation skipped:", e);
       }
+    }
+
+    // A reschedule notifies the client only — no owner/staff "New booking" alerts.
+    if (reason === "reschedule") {
+      return new Response(JSON.stringify({ emailSent, smsSent }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
     }
 
     // ---- Internal alerts (owner + assigned staff) -------------------------
