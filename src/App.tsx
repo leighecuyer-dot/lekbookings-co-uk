@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { BusinessProvider } from "@/contexts/BusinessContext";
 import { ResellerProvider } from "@/contexts/ResellerContext";
@@ -50,6 +50,7 @@ const AppRoutes = () => (
   <Routes>
     {/* Public routes */}
     <Route path="/" element={<LandingPage />} />
+    <Route path="/index" element={<Navigate to="/" replace />} />
     <Route path="/auth" element={<AuthPage />} />
     <Route path="/.lovable/oauth/consent" element={<OAuthConsentPage />} />
     <Route path="/pricing" element={<PricingPage />} />
