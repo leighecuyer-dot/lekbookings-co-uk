@@ -107,7 +107,11 @@ export function BookingScheduleActions({ bookingId, businessId, timezone, staffL
       toast.success(mode === "reschedule" ? "Appointment rescheduled" : "Repeat appointments created");
       if (notify && source.customer_email) {
         try {
-          const { data, error } = await supabase.functions.invoke("send-booking-confirmation", { body: { bookingId: firstId } });
+          const { data, error } = await supabase.functions.invoke("send-booking-confirmation", {
+            body: mode === "reschedule"
+              ? { bookingId: firstId, reason: "reschedule" }
+              : { bookingId: firstId },
+          });
           if (error || !data?.emailSent) toast.warning("Appointment saved, but email delivery could not be confirmed");
         } catch { toast.warning("Appointment saved, but confirmation could not be sent"); }
       }
