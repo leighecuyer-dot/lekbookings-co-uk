@@ -3,3 +3,8 @@
 - [x] Verify rules and signed-in appointment flow; list changed files.
 - [x] Assess optional reseller consent extension: skipped because extending the signature requires replacing the existing function or retaining a duplicate overload.
 - [x] Make reschedule client notifications sendable: pass reason 'reschedule' so the client email gets a per-start_time idempotency key and internal new-booking alerts are skipped.
+- [x] Add opt-in appointment digest settings and send history, with only the specified Test salon enabled if it exists.
+- [x] Add London-timed Brevo digests, atomic claims/retries and notification settings controls.
+- [ ] Configure authenticated 15-minute digest schedule: blocked because this editor does not expose the required HTTP scheduling tools; SQL inspection/creation of HTTP jobs is refused. No cron changes made.
+- [x] Verify dry-run counts, London/GMT/BST rules, cancellation exclusion, simulated duplicate/retry guards, owner/staff UI and permissions; delete all temporary data without publishing.
+- [ ] Complete successful weekly/nightly delivery and real post-delivery duplicate check: existing BREVO_API_KEY is rejected with HTTP 401; owner must replace it in Project Settings → Secrets outside this draft.

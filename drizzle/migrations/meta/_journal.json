@@ -15,6 +15,13 @@
       "when": 1794782267132,
       "tag": "0001_booking_client_sync_and_clash_review",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796196633787,
+      "tag": "0002_appointment_digest_emails",
+      "breakpoints": true
     }
   ]
 }

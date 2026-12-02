@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Bell } from "lucide-react";
+import { AppointmentDigestCard } from "./AppointmentDigestCard";
 
 interface Settings {
   owner_email: string | null;
@@ -169,6 +170,7 @@ export function NotificationSettingsSection() {
       </CardContent>
     </Card>
     <ClientRemindersCard />
+    <AppointmentDigestCard />
     </>
   );
 }

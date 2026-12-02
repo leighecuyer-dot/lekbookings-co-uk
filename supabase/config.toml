@@ -17,3 +17,5 @@ project_id = "oleozgrhqfxavbmsiecf"
     verify_jwt = true
   [functions.send-test-email]
     verify_jwt = true
+  [functions.send-digest-emails]
+    verify_jwt = false

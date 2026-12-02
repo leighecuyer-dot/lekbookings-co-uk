@@ -209,6 +209,42 @@ export type Database = {
           },
         ]
       }
+      business_digest_settings: {
+        Row: {
+          business_id: string
+          created_at: string
+          nightly_enabled: boolean
+          recipient_emails: string[]
+          updated_at: string
+          weekly_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          nightly_enabled?: boolean
+          recipient_emails?: string[]
+          updated_at?: string
+          weekly_enabled?: boolean
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          nightly_enabled?: boolean
+          recipient_emails?: string[]
+          updated_at?: string
+          weekly_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_digest_settings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_invites: {
         Row: {
           accepted_at: string | null
@@ -761,6 +797,60 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "dashboard_settings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      digest_sends: {
+        Row: {
+          appointment_count: number | null
+          attempts: number
+          brevo_message_id: string | null
+          business_id: string
+          created_at: string
+          error: string | null
+          id: string
+          kind: string
+          period_key: string
+          recipients: string[] | null
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_count?: number | null
+          attempts?: number
+          brevo_message_id?: string | null
+          business_id: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          kind: string
+          period_key: string
+          recipients?: string[] | null
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          appointment_count?: number | null
+          attempts?: number
+          brevo_message_id?: string | null
+          business_id?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          kind?: string
+          period_key?: string
+          recipients?: string[] | null
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "digest_sends_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
