@@ -3,6 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { canRetry, digestPeriod, GUILD_HAIR_ID, renderDigest, shouldProcessDigest, validRecipients, type DigestKind } from './digest.ts';
+import { buildDigestAttachment } from './spreadsheet.ts';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const Body = z.object({ kind: z.enum(['weekly', 'nightly']).optional(), business_id: z.string().uuid().optional(), dry_run: z.boolean().optional(), force: z.boolean().optional(), resend: z.boolean().optional() }).strict();
@@ -71,7 +72,7 @@ Deno.serve(async req => {
         let providerStatus: number | undefined;
         let messageId: string | undefined;
         try {
-          const response = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'Content-Type': 'application/json', 'api-key': apiKey ?? '' }, body: JSON.stringify({ sender: { name: 'LEK Bookings', email: 'noreply@lekbookings.co.uk' }, to: recipients.map(email => ({ email })), ...rendered }), signal: AbortSignal.timeout(30000) });
+          const response = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'Content-Type': 'application/json', 'api-key': apiKey ?? '' }, body: JSON.stringify({ sender: { name: 'LEK Bookings', email: 'noreply@lekbookings.co.uk' }, to: recipients.map(email => ({ email })), ...rendered, attachment: [buildDigestAttachment(kind, biz.name, period.period_key, appointments)] }), signal: AbortSignal.timeout(30000) });
           providerStatus = response.status;
           const raw = await response.text();
           // Never persist arbitrary provider response text, which could echo a credential.
