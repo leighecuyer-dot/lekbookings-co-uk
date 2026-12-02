@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { digestPeriod, inWindow, validRecipients, GUILD_HAIR_ID, canRetry, duration, shouldProcessDigest } from '../../../supabase/functions/send-digest-emails/digest';
+import { digestPeriod, inWindow, validRecipients, canRetry, duration, shouldProcessDigest } from '../../../supabase/functions/send-digest-emails/digest';
 describe('appointment digest rules', () => {
   it('force never overrides opt-in', () => {
     expect(shouldProcessDigest('test', false, ['leighecuyer@gmail.com'], 'weekly', new Date('2026-12-02T07:00Z'), true)).toBe(false);
     expect(shouldProcessDigest('test', true, ['leighecuyer@gmail.com'], 'weekly', new Date('2026-12-02T07:00Z'), true)).toBe(true);
   });
-  it('Guild Hair never processes even when enabled and forced', () => {
-    expect(shouldProcessDigest('4a23b258-756c-4ea2-b2d8-74cee963ee06', true, ['leighecuyer@gmail.com'], 'weekly', new Date('2026-12-07T07:00Z'), true)).toBe(false);
+  it('processes any enabled business, including Guild Hair, when forced', () => {
+    expect(shouldProcessDigest('4a23b258-756c-4ea2-b2d8-74cee963ee06', true, ['leighecuyer@gmail.com'], 'weekly', new Date('2026-12-07T07:00Z'), true)).toBe(true);
+    expect(shouldProcessDigest('4a23b258-756c-4ea2-b2d8-74cee963ee06', false, ['leighecuyer@gmail.com'], 'weekly', new Date('2026-12-07T07:00Z'), true)).toBe(false);
   });
   it('requires recipients and accepts at most five', () => {
     const check = (recipients: string[]) => shouldProcessDigest('test', true, recipients, 'nightly', new Date('2026-12-02T21:00Z'));
@@ -41,9 +42,8 @@ describe('appointment digest rules', () => {
     expect(period.from).toBe('2026-03-29T00:00:00.000Z');
     expect(period.to).toBe('2026-03-29T23:00:00.000Z');
   });
-  it('blocks the protected live recipient and invalid emails', () => {
-    expect(validRecipients(['craigandhelen@guildhair.co.uk','LEIGHecuyer@gmail.com', 'bad', 'leighecuyer@gmail.com'])).toEqual(['leighecuyer@gmail.com']);
-    expect(GUILD_HAIR_ID).toBe('4a23b258-756c-4ea2-b2d8-74cee963ee06');
+  it('keeps every valid address and drops invalid ones', () => {
+    expect(validRecipients(['craigandhelen@guildhair.co.uk','LEIGHecuyer@gmail.com', 'bad', 'leighecuyer@gmail.com'])).toEqual(['craigandhelen@guildhair.co.uk', 'leighecuyer@gmail.com']);
   });
   it('allows failed attempts only up to three and never retries a sent/sending row', () => {
     expect(canRetry('failed', 1)).toBe(true); expect(canRetry('failed', 2)).toBe(true); expect(canRetry('failed', 3)).toBe(false);

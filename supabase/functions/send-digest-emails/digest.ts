@@ -1,9 +1,7 @@
 export type DigestKind = 'weekly' | 'nightly';
 const TZ = 'Europe/London';
-export const GUILD_HAIR_ID = '4a23b258-756c-4ea2-b2d8-74cee963ee06';
-export const BLOCKED_RECIPIENT = 'craigandhelen@guildhair.co.uk';
 export function validRecipients(values: string[]): string[] {
-  return [...new Set(values.map(v => v.trim().toLowerCase()))].filter(v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v !== BLOCKED_RECIPIENT);
+  return [...new Set(values.map(v => v.trim().toLowerCase()))].filter(v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v));
 }
 export function londonDate(date: Date): string {
   const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
@@ -32,7 +30,7 @@ export function inWindow(kind: DigestKind, now: Date): boolean {
 }
 export function canRetry(status: string, attempts: number): boolean { return status === 'failed' && attempts < 3; }
 export function shouldProcessDigest(businessId: string, enabled: boolean, recipients: string[], kind: DigestKind, now: Date, force = false): boolean {
-  return businessId !== GUILD_HAIR_ID && enabled && recipients.length > 0 && recipients.length <= 5 && (force || inWindow(kind, now));
+  return enabled && recipients.length > 0 && recipients.length <= 5 && (force || inWindow(kind, now));
 }
 export interface Appointment {
   start_time: string; end_time: string; customer_name: string | null;

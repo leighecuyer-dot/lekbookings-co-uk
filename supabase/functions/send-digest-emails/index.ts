@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { authenticateCronRequest } from '../_shared/cron-auth.ts';
-import { canRetry, digestPeriod, GUILD_HAIR_ID, renderDigest, shouldProcessDigest, validRecipients, type DigestKind } from './digest.ts';
+import { canRetry, digestPeriod, renderDigest, shouldProcessDigest, validRecipients, type DigestKind } from './digest.ts';
 import { buildDigestAttachment } from './spreadsheet.ts';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -31,7 +31,7 @@ Deno.serve(async req => {
   const apiKey = Deno.env.get('BREVO_API_KEY');
   if (!body.dry_run && !apiKey) return json(503, { error: 'BREVO_API_KEY is not configured. Add it in Project Settings > Secrets.' });
   try {
-    let query = admin.from('business_digest_settings').select('business_id,weekly_enabled,nightly_enabled,recipient_emails').neq('business_id', GUILD_HAIR_ID);
+    let query = admin.from('business_digest_settings').select('business_id,weekly_enabled,nightly_enabled,recipient_emails');
     if (body.business_id) query = query.eq('business_id', body.business_id);
     const { data: settings, error } = await query;
     if (error) throw new Error(error.message);
